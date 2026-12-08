@@ -34,6 +34,32 @@ jobs:
           mkdir -p android-project
           unzip -q null_android_project.zip -d android-project
 
+      - name: Fix Java and Kotlin JVM targets
+        working-directory: android-project
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("app/build.gradle")
+          s = p.read_text()
+          if "sourceCompatibility" not in s:
+              addition = '''
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = '17'
+              }
+          '''
+              pos = s.rfind("}")
+              if pos == -1:
+                  raise SystemExit("Could not find android block in app/build.gradle")
+              s = s[:pos] + addition + s[pos:]
+              p.write_text(s)
+          PY
+
       - name: Add Maven Central mirror
         working-directory: android-project
         run: |
